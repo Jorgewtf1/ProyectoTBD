@@ -1,0 +1,6 @@
+fastapi
+uvicorn[standard]
+pyodbc
+python-dotenv
+google-genai
+reportlab
