@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Inventario por Sucursal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="tema.css">
+<script src="tema.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+    min-height: 100vh;
+    padding: 32px 24px;
+  }
+  .contenedor { max-width: 1040px; margin: 0 auto; }
+
+  .cabecera { display: flex; align-items: center; gap: 14px; margin-bottom: 4px; }
+  .logo-mark {
+    width: 44px; height: 44px; border-radius: 11px;
+    display: grid; place-items: center; flex-shrink: 0;
+  }
+  .logo-mark svg { width: 24px; height: 24px; }
+  h1 { font-size: 1.7rem; font-weight: 700; color: var(--ink); }
+  .sub { color: var(--muted); margin: 6px 0 28px; margin-left: 58px; }
+
+  .barra {
+    display: flex; gap: 16px; align-items: flex-end; flex-wrap: wrap;
+    padding: 18px 20px; border-radius: var(--radius, 14px); margin-bottom: 22px;
+  }
+  label { font-size: .82rem; font-weight: 600; color: var(--muted); display: block; margin-bottom: 6px; }
+  select, input {
+    padding: 10px 12px; border: 1.5px solid var(--line); border-radius: 10px;
+    font: inherit; font-size: .95rem;
+  }
+  #selSucursal { min-width: 280px; }
+
+  .btn {
+    padding: 11px 20px; border: none; border-radius: 10px; cursor: pointer;
+    font: inherit; font-size: .92rem; font-weight: 600; color: #fff;
+    display: inline-flex; align-items: center; gap: 7px;
+  }
+  .btn.sm { padding: 7px 14px; font-size: .82rem; border-radius: 8px; }
+
+  table { width: 100%; border-collapse: collapse; }
+  th, td { padding: 14px 18px; text-align: left; border-top: 1px solid var(--line); }
+  th { font-size: .76rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); border-top: none; }
+  .precio { font-weight: 600; }
+  .prod-nombre { display: inline-flex; align-items: center; gap: 9px; }
+  .prod-icono { font-size: 1.15rem; line-height: 1; }
+  .acciones { display: flex; gap: 8px; }
+  .vacio { text-align: center; color: var(--muted); padding: 40px; }
+
+  .badge {
+    display: inline-block; padding: 4px 10px; border-radius: 999px;
+    font-size: .78rem; font-weight: 600;
+  }
+
+  .modal-fondo {
+    display: none; position: fixed; inset: 0;
+    align-items: center; justify-content: center; padding: 16px; z-index: 50;
+  }
+  .modal-fondo.abierto { display: flex; }
+  .modal { border-radius: 18px; padding: 28px; width: 100%; max-width: 440px; }
+  .modal h2 { margin-bottom: 20px; font-size: 1.25rem; color: var(--ink); }
+  .campo { margin-bottom: 16px; }
+  .campo input, .campo select { width: 100%; }
+  .modal-botones { display: flex; gap: 10px; justify-content: flex-end; margin-top: 24px; }
+</style>
+</head>
+<body>
+<div class="contenedor">
+  <div class="cabecera">
+    <div class="logo-mark">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3 9l1.5-5h15L21 9"/><path d="M3 9h18v2a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0V9z"/><path d="M5 13v7h14v-7"/>
+      </svg>
+    </div>
+    <h1>Inventario por Sucursal</h1>
+  </div>
+  <p class="sub">Elige una sucursal para ver y administrar sus productos.</p>
+
+  <div class="barra card">
+    <div>
+      <label>Sucursal</label>
+      <select id="selSucursal" onchange="cargarProductos()"></select>
+    </div>
+    <div style="margin-left:auto;">
+      <button class="btn" onclick="abrirModal()">+ Agregar producto</button>
+    </div>
+  </div>
+
+  <div class="card" style="padding:0; overflow:hidden;">
+    <table>
+      <thead>
+        <tr>
+          <th>Producto</th>
+          <th>Categoría</th>
+          <th>Precio</th>
+          <th>Existencia</th>
+          <th>Acciones</th>
+        </tr>
+      </thead>
+      <tbody id="tabla"></tbody>
+    </table>
+  </div>
+</div>
+
+<div class="modal-fondo" id="modal">
+  <div class="modal card">
+    <h2 id="modalTitulo">Agregar producto</h2>
+    <input type="hidden" id="editId">
+    <div class="campo">
+      <label>Nombre</label>
+      <input type="text" id="inNombre" placeholder="Ej. Coca-Cola 600ml">
+    </div>
+    <div class="campo">
+      <label>Categoría</label>
+      <select id="inCategoria"></select>
+    </div>
+    <div class="campo">
+      <label>Precio ($)</label>
+      <input type="number" id="inPrecio" step="0.01" min="0" value="0">
+    </div>
+    <div class="campo">
+      <label>Existencia</label>
+      <input type="number" id="inExistencia" min="0" value="0">
+    </div>
+    <div class="modal-botones">
+      <button class="btn ghost" onclick="cerrarModal()">Cancelar</button>
+      <button class="btn" onclick="guardar()">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const API = "http://localhost:8000";
+
+// Un emoji por categoría
+const ICONOS = {
+  "Bebidas":   "🥤",
+  "Panadería": "🥐",
+  "Abarrotes": "🥫",
+  "Limpieza":  "🧼",
+  "Snacks":    "🍿",
+};
+
+window.addEventListener("DOMContentLoaded", async () => {
+  await cargarSucursales();
+  await cargarCategorias();
+  cargarProductos();
+});
+
+async function cargarSucursales() {
+  const r = await fetch(`${API}/api/sucursales`);
+  const sucursales = await r.json();
+  const sel = document.getElementById("selSucursal");
+  sel.innerHTML = sucursales.map(s => `<option value="${s.idsucursal}">${s.nombre}</option>`).join("");
+}
+
+async function cargarCategorias() {
+  const r = await fetch(`${API}/api/categorias`);
+  const cats = await r.json();
+  const sel = document.getElementById("inCategoria");
+  sel.innerHTML = `<option value="">(Sin categoría)</option>` +
+    cats.map(c => `<option value="${c.idcategoria}">${c.nombre}</option>`).join("");
+}
+
+async function cargarProductos() {
+  const id = document.getElementById("selSucursal").value;
+  if (!id) return;
+  const r = await fetch(`${API}/api/productos/${id}`);
+  const productos = await r.json();
+  const tabla = document.getElementById("tabla");
+  if (productos.length === 0) {
+    tabla.innerHTML = `<tr><td colspan="5" class="vacio">No hay productos en esta sucursal todavía.</td></tr>`;
+    return;
+  }
+  tabla.innerHTML = productos.map(p => {
+    const icono = ICONOS[p.categoria] || "📦";   // caja genérica si no tiene categoría conocida
+    return `
+    <tr>
+      <td><span class="prod-nombre"><span class="prod-icono">${icono}</span>${p.nombre}</span></td>
+      <td>${p.categoria ? `<span class="badge b-info">${p.categoria}</span>` : "—"}</td>
+      <td class="precio">$${p.precio.toFixed(2)}</td>
+      <td>${p.existencia}</td>
+      <td class="acciones">
+        <button class="btn ghost sm" onclick='abrirModal(${JSON.stringify(p)})'>Editar</button>
+        <button class="btn sm" style="background:var(--crit)" onclick="eliminar(${p.idproducto})">Eliminar</button>
+      </td>
+    </tr>`;
+  }).join("");
+}
+
+function abrirModal(producto = null) {
+  document.getElementById("modal").classList.add("abierto");
+  if (producto) {
+    document.getElementById("modalTitulo").textContent = "Editar producto";
+    document.getElementById("editId").value = producto.idproducto;
+    document.getElementById("inNombre").value = producto.nombre;
+    document.getElementById("inPrecio").value = producto.precio;
+    document.getElementById("inExistencia").value = producto.existencia;
+    document.getElementById("inCategoria").value = producto.idcategoria || "";
+  } else {
+    document.getElementById("modalTitulo").textContent = "Agregar producto";
+    document.getElementById("editId").value = "";
+    document.getElementById("inNombre").value = "";
+    document.getElementById("inPrecio").value = "0";
+    document.getElementById("inExistencia").value = "0";
+    document.getElementById("inCategoria").value = "";
+  }
+}
+
+function cerrarModal() {
+  document.getElementById("modal").classList.remove("abierto");
+}
+
+async function guardar() {
+  const id = document.getElementById("editId").value;
+  const idsucursal = document.getElementById("selSucursal").value;
+  const cat = document.getElementById("inCategoria").value;
+  const datos = {
+    nombre: document.getElementById("inNombre").value.trim(),
+    precio: parseFloat(document.getElementById("inPrecio").value),
+    existencia: parseInt(document.getElementById("inExistencia").value),
+    idcategoria: cat ? parseInt(cat) : null,
+  };
+  if (!datos.nombre) { alert("Ponle un nombre al producto."); return; }
+
+  if (id) {
+    await fetch(`${API}/api/productos/${id}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(datos),
+    });
+  } else {
+    datos.idsucursal = parseInt(idsucursal);
+    await fetch(`${API}/api/productos`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(datos),
+    });
+  }
+  cerrarModal();
+  cargarProductos();
+}
+
+async function eliminar(idproducto) {
+  if (!confirm("¿Seguro que quieres eliminar este producto?")) return;
+  await fetch(`${API}/api/productos/${idproducto}`, { method: "DELETE" });
+  cargarProductos();
+}
+</script>
+</body>
+</html>

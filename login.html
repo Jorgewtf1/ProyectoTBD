@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Tienda Inteligente · Iniciar sesión</title>
+  <title>Control de Inventario · Iniciar sesión</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
@@ -215,16 +215,16 @@
             <path d="M3 9l1.5-5h15L21 9"/><path d="M3 9h18v2a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0V9z"/><path d="M5 13v7h14v-7"/>
           </svg>
         </div>
-        Tienda Inteligente
+        Control de Inventario
       </div>
       <div>
-        <h1>Decisiones con datos para cada sucursal.</h1>
-        <p>Recomendaciones de promociones, inventario y personal en un solo lugar.</p>
+        <h1>Todo tu inventario en un solo lugar.</h1>
+        <p>Administra los productos, precios y existencias de cada sucursal.</p>
       </div>
       <div class="pills">
-        <span class="pill">Promociones</span>
-        <span class="pill">Inventario</span>
-        <span class="pill">Personal</span>
+        <span class="pill">Productos</span>
+        <span class="pill">Precios</span>
+        <span class="pill">Existencias</span>
       </div>
     </section>
 
@@ -241,10 +241,6 @@
         <span id="alertaTexto"></span>
       </div>
 
-      <!--
-        CONEXIÓN A BD: cambia action/method al endpoint de tu backend
-        (ej. login.php, /api/login, etc.). Por ahora el envío lo maneja JS.
-      -->
       <form id="formLogin" action="#" method="POST" novalidate>
         <div class="field">
           <label for="usuario">Usuario</label>
@@ -284,7 +280,7 @@
         </button>
       </form>
 
-      <p class="foot">© 2026 Tienda Inteligente para Retail</p>
+      <p class="foot">© 2026 Control de Inventario</p>
     </section>
   </main>
 
@@ -298,7 +294,6 @@
     const errContrasena = document.getElementById('errContrasena');
     const btn = document.getElementById('btnEntrar');
 
-    // Mensajes según la respuesta del backend
     const MENSAJES = {
       USUARIO_NO_ENCONTRADO: 'Usuario no encontrado',
       CONTRASENA_INCORRECTA: 'Contraseña incorrecta',
@@ -307,21 +302,10 @@
       SIN_ACCESO:            'Tu puesto no tiene acceso al sistema'
     };
 
-    /*
-     * Conexión a la base de datos: POST /api/login del backend (FastAPI).
-     * Respuestas posibles:
-     *   { ok: true, usuario: {...} }                  -> login correcto
-     *   { ok: false, codigo: 'USUARIO_NO_ENCONTRADO' }
-     *   { ok: false, codigo: 'CONTRASENA_INCORRECTA' }
-     *   { ok: false, codigo: 'SIN_ACCESO' }           -> su puesto no es operador ni gerente
-     * Usuarios de prueba: corre "python asignar_contrasenas.py" en la carpeta backend.
-     */
-    // Si la página la sirve el backend (puerto 8000) se usa la misma dirección; si se abre con doble clic, el backend local.
     const API = (location.protocol.startsWith('http') &&
                (location.port === '8000' || !['localhost', '127.0.0.1'].includes(location.hostname)))
       ? '' : 'http://localhost:8000';
 
-    // Valida contra la base de datos (POST /api/login). Regresa { ok, usuario } o { ok: false, codigo }.
     async function validarCredenciales(usuario, contrasena) {
       const res = await fetch(`${API}/api/login`, {
         method: 'POST',
@@ -339,7 +323,6 @@
     }
 
     function mostrarError(codigo) {
-      // reinicia la animación
       alerta.classList.remove('show');
       void alerta.offsetWidth;
       alertaTexto.textContent = MENSAJES[codigo];
@@ -351,7 +334,6 @@
       if (codigo === 'CONTRASENA_INCORRECTA' || codigo === 'AMBOS_INCORRECTOS') {
         inpContrasena.classList.add('invalid');
       }
-      // Mensajes bajo cada campo solo en errores individuales
       if (codigo === 'USUARIO_NO_ENCONTRADO') errUsuario.classList.add('show');
       if (codigo === 'CONTRASENA_INCORRECTA') errContrasena.classList.add('show');
     }
@@ -377,10 +359,8 @@
       try {
         const res = await validarCredenciales(usuario, contrasena);
         if (res.ok) {
-          // Login correcto: redirige a la página principal
-          // Guarda quién entró (nombre, rol y sucursal) para el dashboard y el asistente
           try { localStorage.setItem('ti_usuario', JSON.stringify({ ...res.usuario, _inicio: Date.now() })); } catch {}
-          window.location.href = 'dashboard.html';
+          window.location.href = 'inventario.html';
         } else {
           mostrarError(res.codigo);
         }
@@ -393,7 +373,6 @@
       }
     });
 
-    // Quita el error del campo en cuanto el usuario vuelve a escribir
     [inpUsuario, inpContrasena].forEach(inp => {
       inp.addEventListener('input', () => {
         inp.classList.remove('invalid');
@@ -401,7 +380,6 @@
       });
     });
 
-    // Mostrar / ocultar contraseña
     document.getElementById('togglePass').addEventListener('click', () => {
       inpContrasena.type = inpContrasena.type === 'password' ? 'text' : 'password';
     });
